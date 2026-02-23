@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- WeChat share meta -->
+<meta property="og:title" content="TARA — 你的身体早就知道了">
+<meta property="og:description" content="Bio-Perception AI Platform · 早鸟名单开放中">
+<title>TARA — Bio-Perception AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,200;0,300;0,400;1,200;1,300&family=DM+Sans:wght@200;300;400;500&family=DM+Mono:wght@300;400&family=Fraunces:ital,opsz,wght@0,9..144,200;0,9..144,300;1,9..144,200&family=Geist+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --g: #0A9E67;
+  --g2: rgba(10,158,103,0.15);
+  --g3: rgba(10,158,103,0.06);
+  --bg: #060708;
+  --t1: #F0EDE8;
+  --t2: #9CA3AF;
+  --t3: #4B5563;
+  --red: #EF4444;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body {
+  width:100%; height:100%;
+  background:#000;
+  overflow:hidden;
+  font-family:'DM Sans', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── WRAPPER ── */
+#app {
+  width:100vw;
+  height:100vh;
+  height: 100dvh;
+  position:relative;
+  overflow:hidden;
+  background: var(--bg);
+}
+
+/* noise texture */
+#app::before {
+  content:'';
+  position:fixed; inset:0; z-index:0; pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity:0.3;
+}
+
+/* ── SLIDES ── */
+.slide {
+  position:absolute; inset:0;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  padding:0 32px;
+  z-index:1;
+  transition:transform 0.6s cubic-bezier(0.22,1,0.36,1), opacity 0.6s ease;
+  will-change:transform, opacity;
+}
+.slide.prev  { transform:translateY(-100%); opacity:0; pointer-events:none; }
+.slide.active{ transform:translateY(0);     opacity:1; pointer-events:all; }
+.slide.next  { transform:translateY(100%);  opacity:0; pointer-events:none; }
+.slide.gone  { transform:translateY(-120%); opacity:0; pointer-events:none; transition:none; }
+.slide.waiting{ transform:translateY(120%); opacity:0; pointer-events:none; transition:none; }
+
+/* ── PROGRESS DOTS ── */
+#dots {
+  position:fixed; right:18px; top:50%; transform:translateY(-50%);
+  z-index:100; display:flex; flex-direction:column; gap:7px;
+}
+.dot {
+  width:4px; height:4px; border-radius:50%;
+  background:rgba(255,255,255,0.18); transition:all 0.3s ease;
+}
+.dot.active { background:var(--g); height:16px; border-radius:3px; box-shadow:0 0 6px rgba(10,158,103,0.6); }
+
+/* ── HINT ── */
+#hint {
+  position:fixed; bottom:28px; left:50%; transform:translateX(-50%);
+  z-index:100; display:flex; flex-direction:column; align-items:center; gap:6px;
+  transition:opacity 0.5s;
+}
+#hint.hide { opacity:0; pointer-events:none; }
+.hint-arrow {
+  width:20px; height:20px;
+  border-right:1.5px solid rgba(10,158,103,0.5);
+  border-bottom:1.5px solid rgba(10,158,103,0.5);
+  transform:rotate(45deg);
+  animation:bounce-down 1.5s ease-in-out infinite;
+}
+.hint-text { font-size:10px; letter-spacing:0.15em; color:var(--t3); text-transform:uppercase; }
+@keyframes bounce-down {
+  0%,100%{transform:rotate(45deg) translateY(0)} 50%{transform:rotate(45deg) translateY(4px)}
+}
+
+/* ── SLIDE COUNTER ── */
+#counter {
+  position:fixed; left:20px; bottom:28px;
+  font-family:'DM Mono', monospace; font-size:10px; color:var(--t3);
+  letter-spacing:0.1em; z-index:100;
+}
+
+/* ═══════════════════════════
+   SLIDE 1 — COVER
+═══════════════════════════ */
+#s1 { background: var(--bg); }
+
+.s1-rings {
+  position:absolute; top:38%; left:50%; transform:translate(-50%,-50%);
+  width:min(340px, 90vw); height:min(340px, 90vw);
+  pointer-events:none;
+}
+.ring {
+  position:absolute; border-radius:50%;
+  border:1px solid rgba(10,158,103,0.08);
+  top:50%; left:50%; transform:translate(-50%,-50%);
+  animation:pulse-ring 4s ease-in-out infinite;
+}
+.ring:nth-child(1){width:14%; height:14%; border-color:rgba(10,158,103,0.4); animation-delay:0s;}
+.ring:nth-child(2){width:30%; height:30%; animation-delay:0.4s;}
+.ring:nth-child(3){width:50%; height:50%; animation-delay:0.8s;}
+.ring:nth-child(4){width:70%; height:70%; animation-delay:1.2s;}
+.ring:nth-child(5){width:90%; height:90%; animation-delay:1.6s;}
+@keyframes pulse-ring{
+  0%,100%{opacity:0.2;transform:translate(-50%,-50%) scale(1)}
+  50%{opacity:0.7;transform:translate(-50%,-50%) scale(1.02)}
+}
+.ring-core {
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  width:13%; height:13%;
+  border-radius:50%;
+  background:radial-gradient(circle, rgba(10,158,103,0.2) 0%, transparent 70%);
+  border:1px solid rgba(10,158,103,0.4);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+}
+.ring-hrv-val {
+  font-family:'Geist Mono', monospace; font-size:clamp(14px,4vw,20px);
+  font-weight:300; color:var(--g); line-height:1;
+  animation:hrv-tick 2.5s ease-in-out infinite;
+}
+.ring-hrv-lbl { font-size:clamp(6px,1.8vw,9px); color:var(--t3); letter-spacing:0.1em; margin-top:1px; }
+@keyframes hrv-tick{0%,100%{opacity:1}45%{opacity:0.4}50%{opacity:1}}
+
+.s1-content {
+  position:absolute; bottom:0; left:0; right:0;
+  padding:0 32px 100px;
+  display:flex; flex-direction:column;
+}
+.s1-badge {
+  display:inline-flex; align-items:center; gap:8px;
+  background:rgba(10,158,103,0.1); border:1px solid rgba(10,158,103,0.2);
+  border-radius:20px; padding:5px 14px;
+  font-size:10px; letter-spacing:0.12em; color:var(--g); text-transform:uppercase;
+  margin-bottom:18px; align-self:flex-start;
+}
+.live-dot { width:5px; height:5px; background:var(--g); border-radius:50%; animation:blink 1.5s infinite; }
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.2}}
+.s1-wordmark {
+  font-family:'Cormorant Garamond', serif; font-size:clamp(68px,22vw,88px);
+  font-weight:200; letter-spacing:0.25em; color:var(--t1); line-height:1;
+  margin-bottom:10px;
+}
+.s1-tagline {
+  font-family:'Cormorant Garamond', serif; font-size:clamp(20px,5.5vw,28px);
+  font-weight:200; font-style:italic; color:var(--g); margin-bottom:10px;
+}
+.s1-sub {
+  font-size:clamp(11px,3vw,13px); font-weight:300; color:var(--t3);
+  letter-spacing:0.08em; line-height:1.5;
+}
+
+/* ═══════════════════════════
+   SLIDE 2 — QUESTION
+═══════════════════════════ */
+#s2 { text-align:center; }
+.s2-q {
+  font-family:'Cormorant Garamond', serif;
+  font-size:clamp(34px,10vw,48px); font-weight:200; line-height:1.15;
+  color:var(--t1); margin-bottom:28px;
+}
+.s2-q em { font-style:italic; color:var(--g); }
+.s2-divider {
+  width:40px; height:1px; background:rgba(10,158,103,0.4); margin:0 auto 28px;
+}
+.s2-body {
+  font-size:clamp(13px,3.5vw,15px); font-weight:300; color:var(--t2);
+  line-height:1.75; max-width:320px;
+}
+
+/* ═══════════════════════════
+   SLIDE 3 — HOW IT WORKS
+═══════════════════════════ */
+#s3 { align-items:flex-start; padding-top:80px; justify-content:flex-start; }
+.slide-label {
+  font-size:10px; letter-spacing:0.2em; text-transform:uppercase; color:var(--g);
+  margin-bottom:16px; display:flex; align-items:center; gap:10px;
+}
+.slide-label::before { content:''; width:20px; height:1px; background:var(--g); flex-shrink:0; }
+.s3-title {
+  font-family:'Cormorant Garamond', serif; font-size:clamp(34px,9.5vw,44px);
+  font-weight:200; color:var(--t1); line-height:1.05; margin-bottom:36px;
+}
+.s3-title em { font-style:italic; color:var(--g); }
+
+.loop-steps { width:100%; display:flex; flex-direction:column; gap:12px; }
+.loop-step {
+  display:flex; gap:16px; align-items:flex-start;
+  padding:16px; background:rgba(255,255,255,0.02);
+  border:1px solid rgba(255,255,255,0.06); border-radius:12px;
+  transition:border-color 0.3s, background 0.3s;
+}
+.loop-step.active {
+  border-color:rgba(10,158,103,0.3);
+  background:rgba(10,158,103,0.05);
+}
+.step-num {
+  width:28px; height:28px; border-radius:50%; flex-shrink:0;
+  background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1);
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Geist Mono', monospace; font-size:11px; color:var(--t3);
+  transition:all 0.3s;
+}
+.loop-step.active .step-num {
+  background:rgba(10,158,103,0.15); border-color:rgba(10,158,103,0.4); color:var(--g);
+}
+.step-text-title { font-size:13px; font-weight:500; color:var(--t1); margin-bottom:3px; }
+.step-text-body { font-size:11px; color:var(--t3); line-height:1.5; }
+
+/* ═══════════════════════════
+   SLIDE 4 — APP DEMO
+═══════════════════════════ */
+#s4 { justify-content:flex-start; padding-top:60px; }
+.s4-label { margin-bottom:14px; }
+.s4-title {
+  font-family:'Cormorant Garamond', serif; font-size:clamp(28px,8vw,36px);
+  font-weight:200; color:var(--t1); line-height:1.1; margin-bottom:24px;
+  align-self:flex-start;
+}
+.s4-title em { font-style:italic; color:var(--g); }
+
+.phone-frame {
+  width:min(240px, 68vw);
+  background:#1a1c1e;
+  border-radius:36px;
+  border:1.5px solid rgba(255,255,255,0.1);
+  overflow:hidden;
+  box-shadow:0 0 0 4px #0e0f10, 0 32px 80px rgba(0,0,0,0.8), 0 0 40px rgba(10,158,103,0.1);
+  flex-shrink:0;
+}
+.phone-notch {
+  height:22px; background:#1a1c1e;
+  display:flex; align-items:center; justify-content:center; gap:5px;
+}
+.notch-cam { width:6px; height:6px; background:#2a2c2e; border-radius:50%; }
+.notch-pill { width:38px; height:4px; background:#2a2c2e; border-radius:3px; }
+.phone-screen {
+  background:#07080A; height:480px; position:relative; overflow:hidden;
+}
+
+.app-screen {
+  position:absolute; inset:0; padding-top:6px;
+  opacity:0; transition:opacity 0.4s ease; overflow:hidden;
+}
+.app-screen.show { opacity:1; }
+
+/* App status */
+.app-sb {
+  display:flex; justify-content:space-between; padding:4px 14px;
+  font-family:'Geist Mono', monospace; font-size:8px; color:var(--t2);
+}
+.app-sb-time { color:var(--t1); font-size:9px; font-weight:500; }
+
+/* Dashboard */
+.app-header {
+  padding:6px 14px 10px;
+  display:flex; justify-content:space-between; align-items:flex-start;
+}
+.app-greeting { font-size:9px; color:var(--t2); }
+.app-name { font-family:'Fraunces', serif; font-size:18px; font-weight:300; color:var(--t1); }
+.app-date { font-size:8px; color:var(--t3); font-family:'Geist Mono', monospace; }
+.app-av {
+  width:26px; height:26px; border-radius:50%;
+  background:linear-gradient(135deg,#1a3d2b,#0a9e67);
+  display:flex; align-items:center; justify-content:center;
+  font-size:11px; border:1px solid var(--g); color:#fff; font-weight:600;
+}
+
+/* HRV ring */
+.app-hrv-wrap { display:flex; justify-content:center; padding:0 0 8px; }
+.app-hrv-inner { position:relative; width:100px; height:100px; }
+.app-hrv-svg { width:100px; height:100px; transform:rotate(-90deg); }
+.app-hrv-track { fill:none; stroke:#141618; stroke-width:6; }
+.app-hrv-fill {
+  fill:none; stroke:var(--g); stroke-width:6; stroke-linecap:round;
+  stroke-dasharray:270; stroke-dashoffset:80;
+  filter:drop-shadow(0 0 5px rgba(10,158,103,0.5));
+}
+.app-hrv-center {
+  position:absolute; inset:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+}
+.app-hrv-num { font-family:'Geist Mono', monospace; font-size:24px; font-weight:300; color:var(--t1); line-height:1; }
+.app-hrv-unit { font-size:8px; color:var(--t2); letter-spacing:0.1em; margin-top:1px; }
+.app-hrv-status { font-size:8px; letter-spacing:0.1em; text-transform:uppercase; color:var(--g); margin-top:2px; }
+
+/* Metrics row */
+.app-metrics { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; padding:0 12px 8px; }
+.app-metric { background:#0E1012; border:1px solid rgba(255,255,255,0.06); border-radius:8px; padding:7px 6px; }
+.app-metric-lbl { font-size:7px; color:var(--t3); letter-spacing:0.1em; text-transform:uppercase; margin-bottom:2px; }
+.app-metric-val { font-family:'Geist Mono', monospace; font-size:12px; color:var(--t1); }
+.app-metric-unit { font-size:6px; color:var(--t2); }
+.app-metric-delta { font-size:7px; color:var(--g); margin-top:1px; }
+
+/* Insight card */
+.app-insight {
+  margin:0 12px 8px;
+  background:linear-gradient(135deg,rgba(10,158,103,0.1),rgba(10,158,103,0.02));
+  border:1px solid rgba(10,158,103,0.22); border-radius:10px; padding:9px;
+  display:flex; gap:7px; align-items:flex-start;
+}
+.app-insight-ico { font-size:12px; color:var(--g); flex-shrink:0; }
+.app-insight-title { font-size:9px; font-weight:600; color:var(--t1); margin-bottom:2px; }
+.app-insight-body { font-size:8px; color:var(--t2); line-height:1.4; }
+
+/* Alert screen */
+.app-alert-bar {
+  background:rgba(239,68,68,0.1); border-bottom:1px solid rgba(239,68,68,0.2);
+  padding:6px 14px; display:flex; align-items:center; gap:7px;
+}
+.app-alert-dot { width:5px; height:5px; background:var(--red); border-radius:50%; animation:blink 1s infinite; }
+.app-alert-txt { font-size:8px; letter-spacing:0.1em; text-transform:uppercase; color:var(--red); }
+.app-alert-time { font-family:'Geist Mono', monospace; font-size:8px; color:var(--t3); margin-left:auto; }
+
+.app-alert-hero { padding:14px 14px 10px; text-align:center; }
+.app-alert-ico { font-size:26px; color:var(--red); opacity:0.8; margin-bottom:7px; }
+.app-alert-title { font-family:'Fraunces', serif; font-size:20px; font-weight:300; color:var(--t1); line-height:1.1; margin-bottom:5px; }
+.app-alert-sub { font-size:9px; color:var(--t2); line-height:1.5; padding:0 8px; }
+
+.app-chart { margin:0 12px 8px; background:#0E1012; border:1px solid rgba(255,255,255,0.06); border-radius:8px; padding:8px; }
+.app-chart-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px; }
+.app-chart-title { font-size:9px; color:var(--t2); }
+.app-chart-base { font-size:7px; color:var(--t3); margin-top:1px; }
+.app-chart-val { font-family:'Geist Mono', monospace; font-size:16px; color:var(--red); font-weight:300; }
+
+.app-ctx { padding:0 12px; display:flex; flex-direction:column; gap:5px; }
+.app-ctx-card {
+  background:#0E1012; border:1px solid rgba(255,255,255,0.05); border-radius:8px;
+  padding:7px 9px; display:flex; gap:7px; align-items:center;
+}
+.app-ctx-ico { font-size:12px; }
+.app-ctx-t { font-size:9px; color:var(--t1); }
+.app-ctx-s { font-size:7px; color:var(--t3); margin-top:1px; }
+
+.app-btns { padding:10px 12px 0; display:flex; gap:7px; }
+.app-btn-main { flex:1; padding:9px; background:var(--g); color:#000; border:none; border-radius:8px; font-size:10px; font-weight:600; letter-spacing:0.05em; }
+.app-btn-sec { padding:9px 12px; background:transparent; color:var(--t2); border:1px solid rgba(255,255,255,0.09); border-radius:8px; font-size:10px; }
+
+/* Bottom nav */
+.app-bottom-nav {
+  position:absolute; bottom:0; left:0; right:0;
+  background:rgba(7,8,10,0.96); backdrop-filter:blur(10px);
+  border-top:1px solid rgba(255,255,255,0.06);
+  padding:5px 0 8px; display:flex; justify-content:space-around;
+}
+.app-nav-item { display:flex; flex-direction:column; align-items:center; gap:2px; }
+.app-nav-ico { font-size:14px; opacity:0.3; }
+.app-nav-ico.on { opacity:1; }
+.app-nav-lbl { font-size:7px; color:var(--t3); }
+.app-nav-lbl.on { color:var(--g); }
+
+/* ═══════════════════════════
+   SLIDE 5 — SCIENCE
+═══════════════════════════ */
+#s5 { align-items:flex-start; padding-top:80px; justify-content:flex-start; }
+.s5-title {
+  font-family:'Cormorant Garamond', serif; font-size:clamp(30px,8.5vw,40px);
+  font-weight:200; color:var(--t1); line-height:1.1; margin-bottom:10px;
+}
+.s5-title em { font-style:italic; color:var(--g); }
+.s5-sub {
+  font-size:clamp(12px,3.2vw,14px); font-weight:300; color:var(--t2);
+  line-height:1.7; margin-bottom:28px;
+}
+
+/* Wave */
+.wave-card {
+  width:100%; background:#0E1012; border:1px solid rgba(255,255,255,0.06);
+  border-radius:14px; padding:14px; margin-bottom:16px;
+}
+.wave-card-header { display:flex; justify-content:space-between; margin-bottom:8px; }
+.wave-card-title { font-size:10px; color:var(--t2); letter-spacing:0.08em; }
+.wave-card-val { font-family:'Geist Mono', monospace; font-size:11px; color:var(--g); }
+
+canvas#waveCanvas5 { width:100%; height:50px; display:block; }
+
+.signal-pills { display:flex; gap:7px; flex-wrap:wrap; margin-top:10px; }
+.sig-pill {
+  display:inline-flex; align-items:center; gap:5px;
+  background:rgba(10,158,103,0.08); border:1px solid rgba(10,158,103,0.2);
+  border-radius:20px; padding:4px 10px;
+  font-size:10px; color:var(--g); letter-spacing:0.06em;
+}
+
+.moat-note {
+  background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.06);
+  border-radius:10px; padding:14px; font-size:12px; color:var(--t2); line-height:1.65;
+}
+.moat-note strong { color:var(--t1); }
+
+/* ═══════════════════════════
+   SLIDE 6 — NUMBERS
+═══════════════════════════ */
+#s6 { align-items:flex-start; padding-top:80px; justify-content:flex-start; }
+.s6-title {
+  font-family:'Cormorant Garamond', serif; font-size:clamp(34px,9vw,44px);
+  font-weight:200; color:var(--t1); line-height:1.05; margin-bottom:28px;
+}
+.s6-title em { font-style:italic; color:var(--g); }
+
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; width:100%; margin-bottom:18px; }
+.stat-card {
+  background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.06);
+  border-radius:12px; padding:18px 16px; position:relative; overflow:hidden;
+}
+.stat-card::after {
+  content:''; position:absolute; top:0; left:0; right:0; height:1px;
+  background:linear-gradient(to right,transparent,rgba(10,158,103,0.5),transparent);
+}
+.stat-num {
+  font-family:'Geist Mono', monospace; font-size:clamp(28px,7vw,34px);
+  font-weight:300; color:var(--t1); line-height:1; margin-bottom:6px;
+}
+.stat-num span { color:var(--g); }
+.stat-lbl { font-size:10px; color:var(--t3); line-height:1.5; }
+
+.vs-oura {
+  width:100%; background:rgba(10,158,103,0.05); border:1px solid rgba(10,158,103,0.15);
+  border-radius:12px; padding:14px; font-size:12px; color:var(--t2); line-height:1.65;
+  font-style:italic;
+}
+.vs-oura strong { color:var(--g); font-style:normal; }
+
+/* ═══════════════════════════
+   SLIDE 7 — WHO IS IT FOR
+═══════════════════════════ */
+#s7 { align-items:flex-start; padding-top:80px; justify-content:flex-start; }
+.s7-title {
+  font-family:'Cormorant Garamond', serif; font-size:clamp(30px,8.5vw,40px);
+  font-weight:200; color:var(--t1); line-height:1.05; margin-bottom:24px;
+}
+.s7-title em { font-style:italic; color:var(--g); }
+
+.persona-list { width:100%; display:flex; flex-direction:column; gap:10px; margin-bottom:20px; }
+.persona-card {
+  display:flex; gap:14px; align-items:center;
+  background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.06);
+  border-radius:12px; padding:14px;
+}
+.persona-icon { font-size:22px; flex-shrink:0; }
+.persona-title { font-size:13px; font-weight:500; color:var(--t1); margin-bottom:2px; }
+.persona-desc { font-size:11px; color:var(--t3); line-height:1.4; }
+
+.price-banner {
+  width:100%; background:linear-gradient(135deg,rgba(10,158,103,0.12),rgba(10,158,103,0.04));
+  border:1px solid rgba(10,158,103,0.25); border-radius:12px; padding:16px;
+  display:flex; justify-content:space-between; align-items:center;
+}
+.price-lbl { font-size:11px; color:var(--t2); margin-bottom:4px; }
+.price-val { font-family:'Geist Mono', monospace; font-size:22px; font-weight:300; color:var(--g); }
+.price-note { font-size:9px; color:var(--t3); }
+.price-badge {
+  background:rgba(10,158,103,0.15); border:1px solid rgba(10,158,103,0.3);
+  border-radius:8px; padding:6px 12px; font-size:10px; color:var(--g);
+  letter-spacing:0.06em; text-align:center;
+}
+
+/* ═══════════════════════════
+   SLIDE 8 — FINAL CTA
+═══════════════════════════ */
+#s8 { text-align:center; }
+.s8-rings-wrap {
+  position:absolute; top:38%; left:50%; transform:translate(-50%,-50%);
+  width:min(280px,80vw); height:min(280px,80vw); pointer-events:none;
+}
+.s8-content {
+  position:absolute; bottom:0; left:0; right:0;
+  padding:0 32px 90px;
+  display:flex; flex-direction:column; align-items:center;
+}
+.s8-wordmark {
+  font-family:'Cormorant Garamond', serif; font-size:clamp(72px,22vw,90px);
+  font-weight:200; letter-spacing:0.3em; color:var(--t1); line-height:1;
+  margin-bottom:8px;
+}
+.s8-tagline {
+  font-family:'Cormorant Garamond', serif; font-size:clamp(15px,4.5vw,18px);
+  font-weight:200; font-style:italic; color:var(--g); margin-bottom:28px;
+}
+.s8-cta-btns { display:flex; flex-direction:column; gap:10px; width:100%; max-width:280px; margin-bottom:20px; }
+.s8-btn-main {
+  width:100%; padding:16px; background:var(--g); color:#000;
+  font-size:12px; font-weight:500; letter-spacing:0.1em; text-transform:uppercase;
+  border:none; border-radius:0;
+}
+.s8-btn-ghost {
+  width:100%; padding:14px; background:transparent; color:var(--t1);
+  font-size:12px; letter-spacing:0.1em; text-transform:uppercase;
+  border:1px solid rgba(255,255,255,0.1); border-radius:0;
+}
+.s8-url {
+  font-family:'DM Mono', monospace; font-size:10px; color:var(--t3);
+  letter-spacing:0.1em;
+}
+.s8-url span { color:var(--g); }
+
+/* ── ENTER ANIMATIONS for slide elements ── */
+[data-anim] {
+  opacity:0;
+  transform:translateY(14px);
+  transition:opacity 0.7s ease, transform 0.7s ease;
+}
+[data-anim].in {
+  opacity:1;
+  transform:translateY(0);
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ─── PROGRESS DOTS ─── -->
+  <div id="dots">
+    <div class="dot active"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+  </div>
+
+  <!-- ─── SWIPE HINT ─── -->
+  <div id="hint">
+    <div class="hint-arrow"></div>
+    <div class="hint-text">向上滑动</div>
+  </div>
+
+  <!-- ─── COUNTER ─── -->
+  <div id="counter">01 / 08</div>
+
+  <!-- ═══ SLIDE 1: COVER ═══ -->
+  <div class="slide active" id="s1" data-index="0">
+    <div class="s1-rings">
+      <div class="ring"></div><div class="ring"></div><div class="ring"></div>
+      <div class="ring"></div><div class="ring"></div>
+      <div class="ring-core">
+        <div class="ring-hrv-val" id="coverHrv">64</div>
+        <div class="ring-hrv-lbl">HRV·ms</div>
+      </div>
+    </div>
+    <div class="s1-content">
+      <div class="s1-badge" data-anim><div class="live-dot"></div> Bio-Perception AI</div>
+      <div class="s1-wordmark" data-anim>TARA</div>
+      <div class="s1-tagline" data-anim>Know your fear. Own your growth.</div>
+      <div class="s1-sub" data-anim>生理感知 AI 平台 · 早鸟名单开放中</div>
+    </div>
+  </div>
+
+  <!-- ═══ SLIDE 2: QUESTION ═══ -->
+  <div class="slide next" id="s2" data-index="1">
+    <div class="s2-q" data-anim>你上一次<br>真正感到<br><em>平静</em><br>是什么时候？</div>
+    <div class="s2-divider" data-anim></div>
+    <div class="s2-body" data-anim>你感觉到之前——<br>你的身体早就知道了。<br><br>HRV 下降、皮电异常、体温波动……<br>这些信号在你意识到之前 30 分钟已经出现。</div>
+  </div>
+
+  <!-- ═══ SLIDE 3: HOW IT WORKS ═══ -->
+  <div class="slide next" id="s3" data-index="2">
+    <div class="slide-label" data-anim>TARA 如何运作</div>
+    <div class="s3-title" data-anim>感知 → 预警<br>→ 干预 → <em>进化</em></div>
+    <div class="loop-steps">
+      <div class="loop-step active" data-anim>
+        <div class="step-num">01</div>
+        <div>
+          <div class="step-text-title">持续感知</div>
+          <div class="step-text-body">戒指 24/7 采集 HRV、皮电、体温、睡眠，构建你的专属生理基线</div>
+        </div>
+      </div>
+      <div class="loop-step" data-anim>
+        <div class="step-num">02</div>
+        <div>
+          <div class="step-text-title">AI 预警</div>
+          <div class="step-text-body">异常出现时，TARA 在你感知到之前发出提醒，并关联你的日历与历史事件</div>
+        </div>
+      </div>
+      <div class="loop-step" data-anim>
+        <div class="step-num">03</div>
+        <div>
+          <div class="step-text-title">个性化干预</div>
+          <div class="step-text-body">基于你 60 天个人数据定制的呼吸、冥想或行为干预方案，非通用模板</div>
+        </div>
+      </div>
+      <div class="loop-step" data-anim>
+        <div class="step-num">04</div>
+        <div>
+          <div class="step-text-title">因果建模</div>
+          <div class="step-text-body">每次直面压力，TARA 记录并更新你的心理进化轨迹，数据飞轮越转越准</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ SLIDE 4: APP DEMO ═══ -->
+  <div class="slide next" id="s4" data-index="3">
+    <div class="slide-label s4-label" data-anim>App 体验</div>
+    <div class="s4-title" data-anim>预警在<br>峰值<em>之前</em></div>
+    <div style="display:flex; gap:20px; align-items:flex-start; width:100%;">
+      <div class="phone-frame" data-anim>
+        <div class="phone-notch">
+          <div class="notch-cam"></div>
+          <div class="notch-pill"></div>
+        </div>
+        <div class="phone-screen">
+          <!-- Status -->
+          <div class="app-sb" style="position:absolute;top:0;left:0;right:0;z-index:10;background:linear-gradient(#07080A 60%,transparent)">
+            <span class="app-sb-time">9:41</span>
+            <span>●●● 87%</span>
+          </div>
+
+          <!-- Dashboard -->
+          <div class="app-screen show" id="a-dash">
+            <div style="height:18px;"></div>
+            <div class="app-header">
+              <div>
+                <div class="app-greeting">Good morning</div>
+                <div class="app-name">Andy</div>
+                <div class="app-date">THU 20 FEB</div>
+              </div>
+              <div class="app-av">A</div>
+            </div>
+            <div class="app-hrv-wrap">
+              <div class="app-hrv-inner">
+                <svg class="app-hrv-svg" viewBox="0 0 100 100">
+                  <circle class="app-hrv-track" cx="50" cy="50" r="43"/>
+                  <circle class="app-hrv-fill" id="appHrv" cx="50" cy="50" r="43"/>
+                </svg>
+                <div class="app-hrv-center">
+                  <div class="app-hrv-num" id="appHrvNum">64</div>
+                  <div class="app-hrv-unit">HRV · ms</div>
+                  <div class="app-hrv-status">Optimal</div>
+                </div>
+              </div>
+            </div>
+            <div class="app-metrics">
+              <div class="app-metric">
+                <div class="app-metric-lbl">RHR</div>
+                <div class="app-metric-val">58<span class="app-metric-unit">bpm</span></div>
+                <div class="app-metric-delta">↑ +2</div>
+              </div>
+              <div class="app-metric">
+                <div class="app-metric-lbl">Sleep</div>
+                <div class="app-metric-val">7.2<span class="app-metric-unit">hr</span></div>
+                <div class="app-metric-delta">Deep 22%</div>
+              </div>
+              <div class="app-metric">
+                <div class="app-metric-lbl">Ready</div>
+                <div class="app-metric-val">82<span class="app-metric-unit">/100</span></div>
+                <div class="app-metric-delta">↑ High</div>
+              </div>
+            </div>
+            <div class="app-insight">
+              <div class="app-insight-ico">◈</div>
+              <div>
+                <div class="app-insight-title">Board meeting in 2h 20min</div>
+                <div class="app-insight-body">HRV 12% above baseline. Historical: 12pm meetings better for you.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Alert -->
+          <div class="app-screen" id="a-alert">
+            <div style="height:18px;"></div>
+            <div class="app-alert-bar">
+              <div class="app-alert-dot"></div>
+              <div class="app-alert-txt">Physiological Anomaly</div>
+              <div class="app-alert-time">11:23</div>
+            </div>
+            <div class="app-alert-hero">
+              <div class="app-alert-ico">〜</div>
+              <div class="app-alert-title">HRV Drop<br>Detected</div>
+              <div class="app-alert-sub">Your HRV fell to 48ms — below your threshold of 52ms, 30min before board meeting.</div>
+            </div>
+            <div class="app-chart">
+              <div class="app-chart-header">
+                <div>
+                  <div class="app-chart-title">HRV Timeline</div>
+                  <div class="app-chart-base">Baseline: 58–66ms</div>
+                </div>
+                <div class="app-chart-val">48ms</div>
+              </div>
+              <canvas id="alertCv" width="200" height="44"></canvas>
+            </div>
+            <div class="app-ctx">
+              <div class="app-ctx-card">
+                <div class="app-ctx-ico">📅</div>
+                <div>
+                  <div class="app-ctx-t">Board Meeting — 12:00pm</div>
+                  <div class="app-ctx-s">Historical: drops HRV to 42–45ms</div>
+                </div>
+              </div>
+            </div>
+            <div class="app-btns">
+              <button class="app-btn-main">Talk to TARA</button>
+              <button class="app-btn-sec">Later</button>
+            </div>
+          </div>
+
+          <!-- Bottom nav -->
+          <div class="app-bottom-nav">
+            <div class="app-nav-item"><div class="app-nav-ico on" id="navIco">◎</div><div class="app-nav-lbl on">Today</div></div>
+            <div class="app-nav-item"><div class="app-nav-ico">◇</div><div class="app-nav-lbl">Insights</div></div>
+            <div class="app-nav-item"><div class="app-nav-ico">✦</div><div class="app-nav-lbl">Journal</div></div>
+            <div class="app-nav-item"><div class="app-nav-ico">○</div><div class="app-nav-lbl">Profile</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right stats -->
+      <div style="flex:1; display:flex; flex-direction:column; gap:10px; padding-top:4px;" data-anim>
+        <div style="background:#0E1012;border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:12px;text-align:center;">
+          <div style="font-family:'Geist Mono',monospace;font-size:22px;color:var(--t1);font-weight:300;">+38%</div>
+          <div style="font-size:9px;color:var(--t3);margin-top:3px;line-height:1.4;">Faster HRV recovery with AI intervention</div>
+        </div>
+        <div style="background:#0E1012;border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:12px;text-align:center;">
+          <div style="font-family:'Geist Mono',monospace;font-size:22px;color:var(--g);font-weight:300;">60d</div>
+          <div style="font-size:9px;color:var(--t3);margin-top:3px;line-height:1.4;">Personal causal model depth</div>
+        </div>
+        <div style="background:#0E1012;border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:12px;text-align:center;">
+          <div style="font-family:'Geist Mono',monospace;font-size:22px;color:var(--t1);font-weight:300;">7–14d</div>
+          <div style="font-size:9px;color:var(--t3);margin-top:3px;line-height:1.4;">Battery life</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ SLIDE 5: SCIENCE ═══ -->
+  <div class="slide next" id="s5" data-index="4">
+    <div class="slide-label" data-anim>科学基础</div>
+    <div class="s5-title" data-anim>不是群体数据<br>是<em>你自己的</em>因果模型</div>
+    <div class="s5-sub" data-anim>Oura 等产品对比人群均值。TARA 只对比你自己——60 天历史构建你独有的生理-心理因果链。</div>
+    <div class="wave-card" data-anim>
+      <div class="wave-card-header">
+        <div class="wave-card-title">HRV · Last 24 hours · Andy's baseline</div>
+        <div class="wave-card-val" id="waveLive">64ms</div>
+      </div>
+      <canvas id="waveCanvas5"></canvas>
+      <div class="signal-pills" style="margin-top:10px;">
+        <div class="sig-pill">HRV</div>
+        <div class="sig-pill">EDA 皮电</div>
+        <div class="sig-pill">体温</div>
+        <div class="sig-pill">心率</div>
+        <div class="sig-pill">睡眠</div>
+      </div>
+    </div>
+    <div class="moat-note" data-anim>
+      Oura 可以在 <strong>6 个月</strong>内上线日记功能。但他们无法压缩建立信任关系、积累有意义的心理数据所需的 <strong style="color:var(--g)">18 个月</strong>。
+    </div>
+  </div>
+
+  <!-- ═══ SLIDE 6: NUMBERS ═══ -->
+  <div class="slide next" id="s6" data-index="5">
+    <div class="slide-label" data-anim>单元经济</div>
+    <div class="s6-title" data-anim>SaaS 级<br>毛利率<em>，</em><br>硬件级<em>壁垒</em></div>
+    <div class="stats-grid" data-anim>
+      <div class="stat-card">
+        <div class="stat-num"><span>88</span>%</div>
+        <div class="stat-lbl">毛利率<br>SaaS 级</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num"><span>90</span>:1</div>
+        <div class="stat-lbl">LTV / CAC<br>VC 门槛 3:1</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">$<span>18</span>K</div>
+        <div class="stat-lbl">3 年 LTV<br>每位会员</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">$<span>200</span></div>
+        <div class="stat-lbl">CAC<br>仅熟人引荐</div>
+      </div>
+    </div>
+    <div class="vs-oura" data-anim>
+      "他们无法复制的不是功能——是你 18 个月沉淀的 <strong>心理进化数据</strong>。"
+    </div>
+  </div>
+
+  <!-- ═══ SLIDE 7: WHO FOR ═══ -->
+  <div class="slide next" id="s7" data-index="6">
+    <div class="slide-label" data-anim>适合人群</div>
+    <div class="s7-title" data-anim>为那些<br>选择<em>直面</em><br>的人而建</div>
+    <div class="persona-list">
+      <div class="persona-card" data-anim>
+        <div class="persona-icon">⚡</div>
+        <div>
+          <div class="persona-title">高绩效创业者 / 高管</div>
+          <div class="persona-desc">董事会汇报、融资路演、关键谈判——把压力转化为竞争优势</div>
+        </div>
+      </div>
+      <div class="persona-card" data-anim>
+        <div class="persona-icon">🧠</div>
+        <div>
+          <div class="persona-title">自我驱动的成长者</div>
+          <div class="persona-desc">用数据量化个人成长，把每次恐惧变成可追踪的进化节点</div>
+        </div>
+      </div>
+      <div class="persona-card" data-anim>
+        <div class="persona-icon">🏢</div>
+        <div>
+          <div class="persona-title">企业高潜力人才项目</div>
+          <div class="persona-desc">B2B 企业健康方案，为核心团队提供生理-心理双维度追踪</div>
+        </div>
+      </div>
+    </div>
+    <div class="price-banner" data-anim>
+      <div>
+        <div class="price-lbl">年度会员</div>
+        <div class="price-val">$5,988</div>
+        <div class="price-note">/ year · Founder pricing</div>
+      </div>
+      <div class="price-badge">100 个<br>创始会员席位</div>
+    </div>
+  </div>
+
+  <!-- ═══ SLIDE 8: FINAL CTA ═══ -->
+  <div class="slide next" id="s8" data-index="7">
+    <div class="s8-rings-wrap">
+      <div class="ring"></div><div class="ring"></div><div class="ring"></div>
+      <div class="ring"></div><div class="ring"></div>
+      <div class="ring-core">
+        <div class="ring-hrv-val" id="ctaHrv">64</div>
+        <div class="ring-hrv-lbl">HRV·ms</div>
+      </div>
+    </div>
+    <div class="s8-content">
+      <div class="s8-wordmark" data-anim>TARA</div>
+      <div class="s8-tagline" data-anim>Know your fear. Own your growth.</div>
+      <div class="s8-cta-btns" data-anim>
+        <button class="s8-btn-main">申请创始会员席位</button>
+        <button class="s8-btn-ghost">投资人联络</button>
+      </div>
+      <div class="s8-url" data-anim>tara.com · <span>Hong Kong · 2026</span></div>
+    </div>
+  </div>
+
+</div><!-- #app -->
+
+<script>
+// ── STATE ────────────────────────────────────────────
+const TOTAL_SLIDES = 8;
+let current = 0;
+let isAnimating = false;
+let appStep = 0;
+let appAutoTimer = null;
+
+// ── DOTS ─────────────────────────────────────────────
+function updateDots(idx) {
+  document.querySelectorAll('.dot').forEach((d, i) => {
+    d.classList.toggle('active', i === idx);
+  });
+  document.getElementById('counter').textContent =
+    String(idx + 1).padStart(2,'0') + ' / ' + String(TOTAL_SLIDES).padStart(2,'0');
+  // Hide hint after first swipe
+  if (idx > 0) document.getElementById('hint').classList.add('hide');
+}
+
+// ── SLIDE TRANSITION ─────────────────────────────────
+function goTo(target) {
+  if (isAnimating || target < 0 || target >= TOTAL_SLIDES || target === current) return;
+  isAnimating = true;
+
+  const slides = document.querySelectorAll('.slide');
+  const dir = target > current ? 1 : -1;
+  const prev = current;
+
+  slides.forEach(s => {
+    s.classList.remove('active','prev','next','gone','waiting');
+    const idx = parseInt(s.dataset.index);
+    if (idx === prev) s.classList.add('active');
+    else if (idx < prev) s.classList.add('gone');
+    else s.classList.add('waiting');
+  });
+
+  const incoming = document.getElementById('s' + (target + 1));
+  const outgoing = document.getElementById('s' + (current + 1));
+
+  if (dir === 1) {
+    // swipe up
+    incoming.classList.remove('waiting');
+    incoming.classList.add('next');
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        incoming.classList.remove('next');
+        incoming.classList.add('active');
+        outgoing.classList.remove('active');
+        outgoing.classList.add('prev');
+      });
+    });
+  } else {
+    // swipe down
+    incoming.classList.remove('gone');
+    incoming.classList.add('prev');
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        incoming.classList.remove('prev');
+        incoming.classList.add('active');
+        outgoing.classList.remove('active');
+        outgoing.classList.add('next');
+      });
+    });
+  }
+
+  current = target;
+  updateDots(current);
+
+  setTimeout(() => {
+    isAnimating = false;
+    onSlideEnter(current);
+  }, 650);
+}
+
+// ── ON ENTER ─────────────────────────────────────────
+function onSlideEnter(idx) {
+  const slideEl = document.getElementById('s' + (idx + 1));
+
+  // Animate data-anim elements staggered
+  const anims = slideEl.querySelectorAll('[data-anim]');
+  anims.forEach((el, i) => {
+    el.classList.remove('in');
+    setTimeout(() => el.classList.add('in'), 120 + i * 110);
+  });
+
+  if (idx === 0) initCover();
+  if (idx === 3) initAppDemo();
+  if (idx === 4) initWave();
+  if (idx === 7) initCTA();
+}
+
+// ── COVER HRV TICKER ─────────────────────────────────
+function initCover() {
+  let b = 64;
+  const el = document.getElementById('coverHrv');
+  const t = setInterval(() => {
+    if (current !== 0) { clearInterval(t); return; }
+    b += (Math.random()-0.5)*4;
+    b = Math.max(52,Math.min(74,b));
+    el.textContent = Math.round(b);
+  }, 2000);
+  // Trigger initial anims
+  const anims = document.querySelectorAll('#s1 [data-anim]');
+  anims.forEach((el,i) => setTimeout(() => el.classList.add('in'), 200 + i*120));
+}
+
+// ── APP DEMO AUTO-CYCLE ─────────────────────────────
+function initAppDemo() {
+  appStep = 0;
+  showAppScreen('a-dash');
+  drawAlertChart();
+
+  let hb = 64;
+  const hbTick = setInterval(() => {
+    if (current !== 3) { clearInterval(hbTick); return; }
+    hb += (Math.random()-0.5)*3;
+    hb = Math.max(50,Math.min(72,hb));
+    document.getElementById('appHrvNum').textContent = Math.round(hb);
+  }, 2000);
+
+  clearTimeout(appAutoTimer);
+  appAutoTimer = setTimeout(() => {
+    if (current !== 3) return;
+    showAppScreen('a-alert');
+    document.getElementById('navIco').classList.remove('on');
+  }, 4000);
+}
+
+function showAppScreen(id) {
+  ['a-dash','a-alert'].forEach(sid => {
+    document.getElementById(sid).classList.toggle('show', sid === id);
+  });
+}
+
+function drawAlertChart() {
+  const cv = document.getElementById('alertCv');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0,0,W,H);
+  const pts = [];
+  for (let i=0; i<=80; i++) {
+    const t = i/80;
+    let y = t<0.5 ? 16+Math.sin(i*0.5)*4+Math.random()*2 : 16+(t-0.5)/0.5*22+Math.sin(i*0.6)*2;
+    pts.push({x:(i/80)*W, y});
+  }
+  const g = ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'rgba(239,68,68,0.2)'); g.addColorStop(1,'transparent');
+  ctx.beginPath(); pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+  ctx.lineTo(W,H); ctx.lineTo(0,H); ctx.closePath(); ctx.fillStyle=g; ctx.fill();
+  ctx.beginPath(); ctx.strokeStyle='#EF4444'; ctx.lineWidth=1.5;
+  ctx.shadowBlur=4; ctx.shadowColor='rgba(239,68,68,0.4)';
+  pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.stroke();
+  ctx.shadowBlur=0;
+  ctx.strokeStyle='rgba(245,158,11,0.4)'; ctx.lineWidth=1; ctx.setLineDash([3,3]);
+  ctx.beginPath(); ctx.moveTo(0,18); ctx.lineTo(W,18); ctx.stroke(); ctx.setLineDash([]);
+}
+
+// ── WAVE CHART ────────────────────────────────────────
+function initWave() {
+  const cv = document.getElementById('waveCanvas5');
+  cv.width = cv.offsetWidth * window.devicePixelRatio || 300;
+  cv.height = 50 * (window.devicePixelRatio || 1);
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0,0,W,H);
+  const pts = [];
+  for (let i=0;i<=160;i++) {
+    const t=i/160;
+    let y;
+    if(t<0.3) y=H*0.4+Math.sin(i*0.4)*H*0.08+Math.random()*H*0.05;
+    else if(t<0.5) y=H*0.4+(t-0.3)/0.2*H*0.35;
+    else if(t<0.65) y=H*0.75+Math.random()*H*0.04;
+    else if(t<0.8) y=H*0.75-(t-0.65)/0.15*H*0.35;
+    else y=H*0.4+Math.sin(i*0.3)*H*0.07+Math.random()*H*0.04;
+    pts.push({x:(i/160)*W,y});
+  }
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'rgba(10,158,103,0.35)'); g.addColorStop(1,'transparent');
+  ctx.beginPath(); pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+  ctx.lineTo(W,H); ctx.lineTo(0,H); ctx.closePath(); ctx.fillStyle=g; ctx.fill();
+  ctx.beginPath(); ctx.strokeStyle='#0A9E67'; ctx.lineWidth=1.5;
+  ctx.shadowBlur=6; ctx.shadowColor='rgba(10,158,103,0.4)';
+  pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.stroke();
+  ctx.shadowBlur=0;
+  // Stress event line
+  const ax=W*0.48;
+  ctx.strokeStyle='rgba(239,68,68,0.5)'; ctx.lineWidth=1; ctx.setLineDash([3,3]);
+  ctx.beginPath(); ctx.moveTo(ax,0); ctx.lineTo(ax,H); ctx.stroke(); ctx.setLineDash([]);
+
+  // live HRV ticker
+  let lv=64;
+  const lt=setInterval(()=>{
+    if(current!==4){clearInterval(lt);return;}
+    lv+=(Math.random()-0.5)*4; lv=Math.max(52,Math.min(74,lv));
+    document.getElementById('waveLive').textContent=Math.round(lv)+'ms';
+  },2000);
+}
+
+// ── CTA HRV ───────────────────────────────────────────
+function initCTA() {
+  let b=64;
+  const el=document.getElementById('ctaHrv');
+  const t=setInterval(()=>{
+    if(current!==7){clearInterval(t);return;}
+    b+=(Math.random()-0.5)*4; b=Math.max(52,Math.min(74,b));
+    el.textContent=Math.round(b);
+  },2000);
+}
+
+// ── TOUCH / SWIPE ─────────────────────────────────────
+let touchStartY = 0;
+let touchStartTime = 0;
+
+document.addEventListener('touchstart', e => {
+  touchStartY = e.touches[0].clientY;
+  touchStartTime = Date.now();
+}, {passive:true});
+
+document.addEventListener('touchend', e => {
+  const dy = touchStartY - e.changedTouches[0].clientY;
+  const dt = Date.now() - touchStartTime;
+  if (Math.abs(dy) > 40 && dt < 400) {
+    goTo(current + (dy > 0 ? 1 : -1));
+  }
+}, {passive:true});
+
+// ── MOUSE WHEEL ───────────────────────────────────────
+let wheelLock = false;
+document.addEventListener('wheel', e => {
+  if (wheelLock) return;
+  wheelLock = true;
+  goTo(current + (e.deltaY > 0 ? 1 : -1));
+  setTimeout(() => wheelLock = false, 800);
+}, {passive:true});
+
+// ── KEYBOARD ──────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === ' ') goTo(current + 1);
+  if (e.key === 'ArrowUp') goTo(current - 1);
+});
+
+// ── INIT ──────────────────────────────────────────────
+updateDots(0);
+initCover();
+</script>
+</body>
+</html>
